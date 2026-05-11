@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محرك البحث عن السعرات الحرارية</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s;
+            min-width: 200px;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            color: #667eea;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .result-item {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            border-left: 5px solid #667eea;
+        }
+
+        .result-item h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .result-item p {
+            color: #555;
+            margin: 8px 0;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .examples {
+            margin-top: 30px;
+        }
+
+        .examples h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .example-item {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-block;
+            margin: 5px;
+            border: 2px solid #ddd;
+        }
+
+        .example-item:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        @media (max-width: 600px) {
+            .container { padding: 20px; }
+            .header h1 { font-size: 2em; }
+            .search-box { flex-direction: column; }
+            button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🥗 محرك البحث عن السعرات الحرارية</h1>
+            <p>ابحث عن السعرات الحرارية لأي صنف غذائي</p>
+        </div>
+
+        <div class="search-box">
+            <input 
+                type="text" 
+                id="foodInput" 
+                placeholder="أدخل اسم صنف غذائي (تفاح، دجاج، أرز...)"
+                onkeypress="if(event.key==='Enter') searchFood()"
+            >
+            <button onclick="searchFood()">🔍 ابحث</button>
+        </div>
+
+        <div class="loading" id="loading">
+            ⏳ جاري البحث...
+        </div>
+
+        <div class="error" id="error"></div>
+        <div class="results" id="results"></div>
+
+        <div class="examples">
+            <h3>📖 أمثلة على البحث:</h3>
+            <div class="example-item" onclick="searchExample('تفاح')">🍎 تفاح</div>
+            <div class="example-item" onclick="searchExample('موز')">🍌 موز</div>
+            <div class="example-item" onclick="searchExample('دجاج')">🍗 دجاج</div>
+            <div class="example-item" onclick="searchExample('طماطم')">🍅 طماطم</div>
+            <div class="example-item" onclick="searchExample('خبز')">🍞 خبز</div>
+            <div class="example-item" onclick="searchExample('سمك')">🐟 سمك</div>
+            <div class="example-item" onclick="searchExample('حليب')">🥛 حليب</div>
+            <div class="example-item" onclick="searchExample('جبن')">🧀 جبن</div>
+        </div>
+    </div>
+
+    <script>
+        const arabicToEnglish = {
+            "تفاح": "apple", "موز": "banana", "برتقال": "orange", "مانجو": "mango",
+            "عنب": "grapes", "فراولة": "strawberry", "بطيخ": "watermelon", "أناناس": "pineapple",
+            "خوخ": "peach", "بروكلي": "broccoli", "جزرة": "carrot", "طماطم": "tomato",
+            "بطاطا": "potato", "بصل": "onion", "سبانخ": "spinach", "خيار": "cucumber",
+            "قرنبيط": "cauliflower", "خس": "lettuce", "فلفل": "bell pepper", "ثوم": "garlic",
+            "فاصوليا": "beans", "بازلاء": "peas", "ذرة": "corn", "أرز": "rice",
+            "شوفان": "oats", "خبز": "bread", "معكرونة": "pasta", "دجاج": "chicken",
+            "سمك": "fish", "سلمون": "salmon", "بيضة": "egg", "حليب": "milk",
+            "جبن": "cheese", "زبادي": "yogurt", "لوز": "almonds"
+        };
+
+        function getEnglishName(text) {
+            return arabicToEnglish[text.toLowerCase()] || text;
+        }
+
+        function searchExample(food) {
+            document.getElementById('foodInput').value = food;
+            searchFood();
+        }
+
+        async function searchFood() {
+            const input = document.getElementById('foodInput').value.trim();
+            if (!input) {
+                showError('❌ يرجى إدخال اسم صنف غذائي');
+                return;
+            }
+
+            hideError();
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+
+            try {
+                const foodEnglish = getEnglishName(input);
+                const response = await fetch(
+                    'https://world.openfoodfacts.org/cgi/search.pl?search_terms=' + 
+                    encodeURIComponent(foodEnglish) + '&search_simple=1&action=process&json=1'
+                );
+                
+                const data = await response.json();
+                document.getElementById('loading').style.display = 'none';
+
+                if (data.products && data.products.length > 0) {
+                    displayResults(data.products, input);
+                } else {
+                    showError('🔍 لم يتم العثور على نتائج. حاول بتهجئة مختلفة');
+                }
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                showError('❌ حدث خطأ. تأكد من اتصالك بالإنترنت');
+            }
+        }
+
+        function displayResults(products, originalInput) {
+            const resultsDiv = document.getElementById('results');
+            let html = `<h2 style="color: #667eea; margin-bottom: 20px;">📊 نتائج البحث عن: <strong>${originalInput}</strong></h2>`;
+
+            products.slice(0, 5).forEach((product, index) => {
+                const calories = product.energy_kcal_per_100g || 'غير متوفر';
+                const name = product.product_name || 'غير معروف';
+                const brand = product.brands || 'غير محدد';
+
+                let categoryEmoji = '❓';
+                if (calories !== 'غير متوفر') {
+                    if (calories < 50) categoryEmoji = '💚';
+                    else if (calories < 100) categoryEmoji = '💛';
+                    else if (calories < 200) categoryEmoji = '🟠';
+                    else categoryEmoji = '🔴';
+                }
+
+                html += `
+                    <div class="result-item">
+                        <h3>📍 النتيجة ${index + 1}</h3>
+                        <p><strong>🍽️ الاسم:</strong> ${name}</p>
+                        <p><strong>🏷️ العلامة:</strong> ${brand}</p>
+                        <p><strong>🔥 السعرات:</strong> ${calories !== 'غير متوفر' ? calories + ' سعر حراري/100g' : calories}</p>
+                        <p style="margin-top: 10px;">${categoryEmoji} من قاعدة بيانات Open Food Facts</p>
+                    </div>
+                `;
+            });
+
+            resultsDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+        }
+
+        function showError(msg) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = msg;
+            errorDiv.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
